@@ -1,0 +1,165 @@
+# =============================================================================
+# MadyStripe .gitignore
+# =============================================================================
+
+# =============================================================================
+# SECRETS AND CREDENTIALS (CRITICAL - NEVER COMMIT)
+# =============================================================================
+.secrets.local.json
+secrets.json
+mady_config.json
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.crt
+*.p12
+
+# =============================================================================
+# CARD DATA FILES (SENSITIVE)
+# =============================================================================
+my_cards.txt
+cards.txt
+test_cards*.txt
+test_vps*.txt
+test_card*.txt
+*_cards.txt
+*.cards
+live_cards.txt
+dead_cards.txt
+checked_cards.txt
+
+# =============================================================================
+# PROXY FILES (SENSITIVE)
+# =============================================================================
+proxies.txt
+shopify_proxies.txt
+proxy_list.txt
+*.proxy
+working_proxies.txt
+
+# =============================================================================
+# STORE DATA (MAY CONTAIN SENSITIVE INFO)
+# =============================================================================
+working_shopify_stores.txt
+shopify_stores.txt
+validated_stores_db.json
+store_scan_output.log
+
+# =============================================================================
+# PYTHON
+# =============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual environments
+venv/
+ENV/
+env/
+.venv/
+.env/
+
+# =============================================================================
+# IDE AND EDITORS
+# =============================================================================
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.project
+.pydevproject
+.settings/
+*.sublime-workspace
+*.sublime-project
+
+# =============================================================================
+# LOGS AND DATABASES
+# =============================================================================
+*.log
+*.sqlite
+*.sqlite3
+*.db
+logs/
+*.log.*
+
+# =============================================================================
+# TESTING
+# =============================================================================
+.coverage
+htmlcov/
+.tox/
+.nox/
+.pytest_cache/
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+
+# =============================================================================
+# TEMPORARY FILES
+# =============================================================================
+*.tmp
+*.temp
+*.bak
+*.backup
+.cache/
+tmp/
+temp/
+
+# =============================================================================
+# OS GENERATED
+# =============================================================================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# =============================================================================
+# SELENIUM / BROWSER
+# =============================================================================
+chromedriver
+geckodriver
+*.webdriver
+screenshots/
+
+# =============================================================================
+# DEPRECATED/OLD FILES (Keep locally but don't track)
+# =============================================================================
+deprecated_old_versions/
+
+# =============================================================================
+# BUILD ARTIFACTS
+# =============================================================================
+*.pyc
+*.pyo
+*.pyd
+.Python
+pip-log.txt
+pip-delete-this-directory.txt

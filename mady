@@ -1,0 +1,306 @@
+#!/usr/bin/env python3
+"""
+MadyStripe CLI - Advanced Card Checker with Shopify /products.json API
+@MissNullMe
+
+Usage:
+    mady products <store_url>           # Fetch products from Shopify store
+    mady scan <stores_file>             # Scan multiple stores
+    mady check <cards_file>             # Check cards
+    mady bot                            # Start Telegram bot
+    mady --help                         # Show help
+"""
+
+import sys
+import os
+import argparse
+import asyncio
+
+# Add current directory to path
+sys.path.insert(0, os.path.dirname(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'src'))
+
+
+# --- Colors ---
+class Colors:
+    PURPLE = '\033[95m'
+    MAGENTA = '\033[35m'
+    GREEN = '\033[92m'
+    RED = '\033[91m'
+    YELLOW = '\033[93m'
+    CYAN = '\033[96m'
+    WHITE = '\033[97m'
+    BLUE = '\033[94m'
+    RESET = '\033[0m'
+    BOLD = '\033[1m'
+    DIM = '\033[2m'
+
+
+# --- Banner ---
+BANNER = f"""
+{Colors.PURPLE}╔══════════════════════════════════════════════════════════════════════════════╗
+║{Colors.MAGENTA}  ███╗   ███╗ █████╗ ██████╗ ██╗   ██╗███████╗████████╗██████╗ ██╗██████╗ ███████╗{Colors.PURPLE}║
+║{Colors.MAGENTA}  ████╗ ████║██╔══██╗██╔══██╗╚██╗ ██╔╝██╔════╝╚══██╔══╝██╔══██╗██║██╔══██╗██╔════╝{Colors.PURPLE}║
+║{Colors.MAGENTA}  ██╔████╔██║███████║██║  ██║ ╚████╔╝ ███████╗   ██║   ██████╔╝██║██████╔╝█████╗  {Colors.PURPLE}║
+║{Colors.MAGENTA}  ██║╚██╔╝██║██╔══██║██║  ██║  ╚██╔╝  ╚════██║   ██║   ██╔══██╗██║██╔═══╝ ██╔══╝  {Colors.PURPLE}║
+║{Colors.MAGENTA}  ██║ ╚═╝ ██║██║  ██║██████╔╝   ██║   ███████║   ██║   ██║  ██║██║██║     ███████╗{Colors.PURPLE}║
+║{Colors.MAGENTA}  ╚═╝     ╚═╝╚═╝  ╚═╝╚═════╝    ╚═╝   ╚══════╝   ╚═╝   ╚═╝  ╚═╝╚═╝╚═╝     ╚══════╝{Colors.PURPLE}║
+╠══════════════════════════════════════════════════════════════════════════════╣
+║{Colors.CYAN}  🔮 Advanced Card Checker with Shopify /products.json API{Colors.PURPLE}                     ║
+║{Colors.CYAN}  📱 Telegram Bot Integration | 🛒 15K+ Shopify Stores{Colors.PURPLE}                         ║
+║{Colors.YELLOW}  👤 @MissNullMe{Colors.PURPLE}                                                              ║
+╚══════════════════════════════════════════════════════════════════════════════╝{Colors.RESET}
+"""
+
+
+def print_banner():
+    """Print the MadyStripe banner"""
+    print(BANNER)
+
+
+def print_help():
+    """Print help message"""
+    print_banner()
+    
+    print(f"""
+{Colors.CYAN}USAGE:{Colors.RESET}
+    mady <command> [options]
+
+{Colors.CYAN}COMMANDS:{Colors.RESET}
+    {Colors.GREEN}products{Colors.RESET} <store_url>      Fetch products from a Shopify store via /products.json
+    {Colors.GREEN}scan{Colors.RESET} <stores_file>       Scan multiple stores and find valid ones
+    {Colors.GREEN}check{Colors.RESET} <cards_file>       Check cards using Shopify checkout
+    {Colors.GREEN}bot{Colors.RESET}                      Start the Telegram bot
+    {Colors.GREEN}gateways{Colors.RESET}                 List available payment gateways
+    {Colors.GREEN}info{Colors.RESET}                     Show system information
+
+{Colors.CYAN}EXAMPLES:{Colors.RESET}
+    {Colors.DIM}# Fetch products from a Shopify store{Colors.RESET}
+    mady products kith.com
+    mady products kith.com --output products.json --all --cheapest
+
+    {Colors.DIM}# Scan stores to find valid ones{Colors.RESET}
+    mady scan shopify_stores.txt --output valid_stores.json --max 100
+
+    {Colors.DIM}# Check cards{Colors.RESET}
+    mady check cards.txt --gateway shopify-api --auth-only
+    mady check cards.txt -g shopify-api -o results.txt
+
+    {Colors.DIM}# Start Telegram bot{Colors.RESET}
+    mady bot
+    mady bot --token YOUR_BOT_TOKEN
+
+{Colors.CYAN}OPTIONS:{Colors.RESET}
+    -h, --help              Show this help message
+    -v, --version           Show version
+    -o, --output <file>     Output file path
+    -g, --gateway <id>      Gateway ID (shopify-api, staleks, etc.)
+    --auth-only             Use auth-only mode (CVV 999)
+    --all                   Fetch all pages (products command)
+    --cheapest              Find cheapest product (products command)
+    --max <n>               Maximum items to process
+    --workers <n>           Number of concurrent workers
+
+{Colors.YELLOW}For more information, visit: https://github.com/MissNullMe/MadyStripe{Colors.RESET}
+""")
+
+
+def run_products_command(args):
+    """Run the products command"""
+    from src.interfaces.cli_enhanced import run_products_command as _run_products
+    
+    asyncio.run(_run_products(
+        store_url=args.store_url,
+        output=args.output,
+        all_pages=args.all,
+        find_cheapest=args.cheapest
+    ))
+
+
+def run_scan_command(args):
+    """Run the scan command"""
+    from src.interfaces.cli_enhanced import run_scan_stores_command
+    
+    asyncio.run(run_scan_stores_command(
+        stores_file=args.stores_file,
+        output=args.output,
+        max_stores=args.max or 50,
+        workers=args.workers or 5
+    ))
+
+
+def run_check_command(args):
+    """Run the check command"""
+    from src.interfaces.cli_enhanced import run_check_command as _run_check
+    
+    asyncio.run(_run_check(
+        cards_file=args.cards_file,
+        gateway=args.gateway,
+        limit=args.limit,
+        delay=args.delay or 0.5,
+        output=args.output,
+        auth_only=args.auth_only
+    ))
+
+
+def run_bot_command(args):
+    """Run the Telegram bot"""
+    print_banner()
+    
+    from src.interfaces.telegram_bot import run_telegram_bot
+    
+    bot_token = args.token or os.environ.get('MADY_BOT_TOKEN') or "7984658748:AAF1QfpAPVg9ncXkA4NRohqxNfBZ8Pet1s"
+    group_ids = args.groups.split(',') if args.groups else ["-1003538559040", "-4997223070", "-1003643720778"]
+    
+    print(f"\n{Colors.CYAN}Starting Telegram Bot...{Colors.RESET}")
+    print(f"{Colors.DIM}Token: {bot_token[:20]}...{Colors.RESET}")
+    print(f"{Colors.DIM}Groups: {', '.join(group_ids)}{Colors.RESET}")
+    
+    run_telegram_bot(bot_token, group_ids, "@MissNullMe")
+
+
+def run_gateways_command():
+    """List available gateways"""
+    print_banner()
+    
+    try:
+        from src.core.gateways import get_gateway_manager
+        manager = get_gateway_manager()
+    except ImportError as e:
+        print(f"{Colors.RED}❌ Error importing gateway manager: {e}{Colors.RESET}")
+        return
+    
+    print(f"\n{Colors.PURPLE}╔══════════════════════════════════════════════════════════════════════════════╗{Colors.RESET}")
+    print(f"{Colors.PURPLE}║{Colors.CYAN}  🌐 AVAILABLE GATEWAYS{Colors.PURPLE}                                                         ║{Colors.RESET}")
+    print(f"{Colors.PURPLE}╚══════════════════════════════════════════════════════════════════════════════╝{Colors.RESET}")
+    
+    for gate in manager.list_gateways():
+        print(f"\n  {Colors.GREEN}[{gate['id']}]{Colors.RESET} {gate['name']}")
+        print(f"      💰 Charge: {gate['charge']}")
+        print(f"      ⚡ Speed: {gate['speed']}")
+        print(f"      📊 Success Rate: {gate['success_rate']:.1f}%")
+        print(f"      📝 {gate['description']}")
+    
+    print()
+
+
+def run_info_command():
+    """Show system information"""
+    print_banner()
+    
+    print(f"\n{Colors.PURPLE}╔══════════════════════════════════════════════════════════════════════════════╗{Colors.RESET}")
+    print(f"{Colors.PURPLE}║{Colors.CYAN}  ℹ️  SYSTEM INFORMATION{Colors.PURPLE}                                                        ║{Colors.RESET}")
+    print(f"{Colors.PURPLE}╚══════════════════════════════════════════════════════════════════════════════╝{Colors.RESET}")
+    
+    print(f"""
+  {Colors.CYAN}Version:{Colors.RESET} 3.1.0
+  {Colors.CYAN}Author:{Colors.RESET} @MissNullMe
+  {Colors.CYAN}Python:{Colors.RESET} {sys.version.split()[0]}
+  
+  {Colors.CYAN}Features:{Colors.RESET}
+    ✓ Shopify /products.json API integration
+    ✓ 15K+ Shopify stores database
+    ✓ Multiple payment gateways
+    ✓ Auth-only mode (CVV 999)
+    ✓ Telegram bot integration
+    ✓ Beautiful purple CLI UI
+    ✓ Real-time statistics
+    ✓ Batch processing
+    ✓ Store scanning & validation
+    
+  {Colors.CYAN}Files:{Colors.RESET}
+    • shopify_stores.txt - Store URLs
+    • validated_stores_db.json - Pre-validated stores
+    • cards.txt - Cards to check
+    
+  {Colors.YELLOW}For help: mady --help{Colors.RESET}
+""")
+
+
+def main():
+    """Main entry point"""
+    parser = argparse.ArgumentParser(
+        description='MadyStripe CLI - Advanced Card Checker',
+        add_help=False
+    )
+    
+    parser.add_argument('-h', '--help', action='store_true', help='Show help')
+    parser.add_argument('-v', '--version', action='store_true', help='Show version')
+    
+    # Subparsers
+    subparsers = parser.add_subparsers(dest='command')
+    
+    # Products command
+    products_parser = subparsers.add_parser('products', help='Fetch products from Shopify store')
+    products_parser.add_argument('store_url', help='Store URL (e.g., kith.com)')
+    products_parser.add_argument('-o', '--output', help='Output JSON file')
+    products_parser.add_argument('--all', action='store_true', help='Fetch all pages')
+    products_parser.add_argument('--cheapest', action='store_true', help='Find cheapest product')
+    
+    # Scan command
+    scan_parser = subparsers.add_parser('scan', help='Scan multiple stores')
+    scan_parser.add_argument('stores_file', help='File with store URLs')
+    scan_parser.add_argument('-o', '--output', help='Output JSON file')
+    scan_parser.add_argument('--max', type=int, help='Maximum stores to scan')
+    scan_parser.add_argument('--workers', type=int, help='Concurrent workers')
+    
+    # Check command
+    check_parser = subparsers.add_parser('check', help='Check cards')
+    check_parser.add_argument('cards_file', help='Cards file')
+    check_parser.add_argument('-g', '--gateway', help='Gateway ID')
+    check_parser.add_argument('-l', '--limit', type=int, help='Limit cards')
+    check_parser.add_argument('-d', '--delay', type=float, help='Delay between checks')
+    check_parser.add_argument('-o', '--output', help='Output file')
+    check_parser.add_argument('--auth-only', action='store_true', help='Auth-only mode')
+    
+    # Bot command
+    bot_parser = subparsers.add_parser('bot', help='Start Telegram bot')
+    bot_parser.add_argument('--token', help='Bot token')
+    bot_parser.add_argument('--groups', help='Comma-separated group IDs')
+    
+    # Gateways command
+    subparsers.add_parser('gateways', help='List available gateways')
+    
+    # Info command
+    subparsers.add_parser('info', help='Show system information')
+    
+    args = parser.parse_args()
+    
+    # Handle help
+    if args.help or (not args.command and len(sys.argv) == 1):
+        print_help()
+        return
+    
+    # Handle version
+    if args.version:
+        print("MadyStripe v3.1.0")
+        return
+    
+    # Handle commands
+    try:
+        if args.command == 'products':
+            run_products_command(args)
+        elif args.command == 'scan':
+            run_scan_command(args)
+        elif args.command == 'check':
+            run_check_command(args)
+        elif args.command == 'bot':
+            run_bot_command(args)
+        elif args.command == 'gateways':
+            run_gateways_command()
+        elif args.command == 'info':
+            run_info_command()
+        else:
+            print_help()
+    except KeyboardInterrupt:
+        print(f"\n\n{Colors.YELLOW}👋 Goodbye!{Colors.RESET}")
+        sys.exit(0)
+    except Exception as e:
+        print(f"\n{Colors.RED}❌ Error: {e}{Colors.RESET}")
+        import traceback
+        traceback.print_exc()
+        sys.exit(1)
+
+
+if __name__ == '__main__':
+    main()
